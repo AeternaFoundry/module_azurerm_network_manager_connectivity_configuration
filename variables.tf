@@ -20,6 +20,11 @@ Optional:
     - hub (block):
         - resource_id (required)
         - resource_type (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -42,6 +47,12 @@ EOT
       resource_id   = string
       resource_type = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
@@ -51,5 +62,62 @@ EOT
     ])
     error_message = "Each applies_to_group list must contain at least 1 items"
   }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_manager_connectivity_configurations : (
+        length(v.name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_manager_connectivity_configurations : (
+        alltrue([for item in v.applies_to_group : (contains(["DirectlyConnected", "None"], item.group_connectivity))])
+      )
+    ])
+    error_message = "must be one of: DirectlyConnected, None"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_manager_connectivity_configurations : (
+        alltrue([for item in v.applies_to_group : (length(item.network_group_id) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_manager_connectivity_configurations : (
+        contains(["HubAndSpoke", "Mesh"], v.connectivity_topology)
+      )
+    ])
+    error_message = "must be one of: HubAndSpoke, Mesh"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_manager_connectivity_configurations : (
+        v.connected_group_private_endpoints_scale == null || (contains(["HighScale", "Standard"], v.connected_group_private_endpoints_scale))
+      )
+    ])
+    error_message = "must be one of: HighScale, Standard"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_manager_connectivity_configurations : (
+        v.description == null || (length(v.description) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_manager_connectivity_configurations : (
+        v.hub == null || (length(v.hub.resource_type) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 

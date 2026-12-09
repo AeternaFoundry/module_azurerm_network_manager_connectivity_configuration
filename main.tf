@@ -28,5 +28,15 @@ resource "azurerm_network_manager_connectivity_configuration" "network_manager_c
       resource_type = hub.value.resource_type
     }
   }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 
