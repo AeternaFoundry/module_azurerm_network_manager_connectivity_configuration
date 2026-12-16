@@ -73,10 +73,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_manager_connectivity_configurations : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.network_manager_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_manager_connectivity_configurations : (
         alltrue([for item in v.applies_to_group : (contains(["DirectlyConnected", "None"], item.group_connectivity))])
       )
     ])
-    error_message = "must be one of: DirectlyConnected, None"
+    error_message = "must be one of: \"DirectlyConnected\", \"None\""
   }
   validation {
     condition = alltrue([
@@ -92,7 +100,7 @@ EOT
         contains(["HubAndSpoke", "Mesh"], v.connectivity_topology)
       )
     ])
-    error_message = "must be one of: HubAndSpoke, Mesh"
+    error_message = "must be one of: \"HubAndSpoke\", \"Mesh\""
   }
   validation {
     condition = alltrue([
@@ -100,7 +108,7 @@ EOT
         v.connected_group_private_endpoints_scale == null || (contains(["HighScale", "Standard"], v.connected_group_private_endpoints_scale))
       )
     ])
-    error_message = "must be one of: HighScale, Standard"
+    error_message = "must be one of: \"HighScale\", \"Standard\""
   }
   validation {
     condition = alltrue([
@@ -113,11 +121,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_manager_connectivity_configurations : (
+        v.hub == null || (can(regex("^(/[^/]+/[^/]+)+$", v.hub.resource_id)))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_manager_connectivity_configurations : (
         v.hub == null || (length(v.hub.resource_type) > 0)
       )
     ])
     error_message = "must not be empty"
   }
-  # Note: 4 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
